@@ -1,0 +1,64 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik
+  namespace: traefik
+  labels:
+    app: traefik
+spec:
+  type: LoadBalancer
+  # Untuk NodePort gunakan:
+  # type: NodePort
+  selector:
+    app: traefik
+  ports:
+  - name: web
+    port: 80
+    targetPort: web
+    protocol: TCP
+    # nodePort: 30080  # Uncomment untuk NodePort
+  - name: websecure
+    port: 443
+    targetPort: websecure
+    protocol: TCP
+    # nodePort: 30443  # Uncomment untuk NodePort
+  # Jika menggunakan MetalLB atau cloud provider, bisa tambahkan:
+  # loadBalancerIP: "your-static-ip"
+  sessionAffinity: None
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik-dashboard
+  namespace: traefik
+  labels:
+    app: traefik
+spec:
+  type: ClusterIP
+  selector:
+    app: traefik
+  ports:
+  - name: admin
+    port: 9000
+    targetPort: admin
+    protocol: TCP
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik-metrics
+  namespace: traefik
+  labels:
+    app: traefik
+spec:
+  type: ClusterIP
+  selector:
+    app: traefik
+  ports:
+  - name: metrics
+    port: 9100
+    targetPort: metrics
+    protocol: TCP

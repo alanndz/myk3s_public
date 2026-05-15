@@ -1,0 +1,91 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: traefik-config
+  namespace: traefik
+data:
+  traefik.yml: |
+    # Global Configuration
+    global:
+      checkNewVersion: true
+      sendAnonymousUsage: false
+
+    # Entry Points
+    entryPoints:
+      web:
+        address: ":80"
+        http:
+          redirections:
+            entryPoint:
+              to: websecure
+              scheme: https
+      websecure:
+        address: ":443"
+        http:
+          tls:
+            certResolver: cloudflare
+            domains:
+              - main: "domain.com"
+                sans:
+                  - "*.domain.com"
+      metrics:
+        address: ":9100"
+      traefik:
+        address: ":9000"
+
+    # API and Dashboard
+    api:
+      dashboard: true
+      insecure: false
+
+    # Metrics
+    metrics:
+      prometheus:
+        entryPoint: metrics
+        addEntryPointsLabels: true
+        addRoutersLabels: true
+        addServicesLabels: true
+
+    # Ping
+    ping:
+      entryPoint: traefik
+
+    # Providers
+    providers:
+      kubernetesCRD:
+        allowCrossNamespace: true
+        allowExternalNameServices: true
+      kubernetesIngress:
+        allowExternalNameServices: true
+        ingressClass: traefik
+
+    # Certificate Resolvers
+    certificatesResolvers:
+      cloudflare:
+        acme:
+          email: "<email>"
+          storage: /data/acme.json
+          #caServer: "https://acme-v02.api.letsencrypt.org/directory"
+          # Untuk testing gunakan: https://acme-staging-v02.api.letsencrypt.org/directory
+          dnsChallenge:
+            provider: cloudflare
+            resolvers:
+              - "1.1.1.1:53"
+              - "8.8.8.8:53"
+            delayBeforeCheck: 30
+
+    # Logging
+    log:
+      level: INFO
+      format: json
+
+    # Access Logs
+    accessLog:
+      format: json
+      filters:
+        statusCodes:
+          - "200"
+          - "300-302"
+          - "400-499"
+          - "500-599"
